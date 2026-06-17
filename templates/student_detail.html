@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.name }} — Profile{% endblock %}
+
+{% block content %}
+
+<!-- HEADER ROW -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h1>Student Profile</h1>
+    <div>
+        <a href="{% url 'add_result' student.pk %}" class="btn btn-success">+ Add Result</a>
+        <a href="{% url 'edit_student' student.pk %}" class="btn btn-warning">Edit</a>
+        <a href="{% url 'student_list' %}" class="btn btn-primary">← All Students</a>
+    </div>
+</div>
+
+<!-- PROFILE CARD -->
+<div class="card">
+    <div style="display:flex; gap:30px; align-items:flex-start;">
+
+        <!-- PHOTO -->
+        <div style="flex-shrink:0;">
+            {% if student.photo %}
+                <img src="{{ student.photo.url }}"
+                     style="width:120px; height:120px; border-radius:50%; object-fit:cover; border:4px solid #1a237e;">
+            {% else %}
+                <div style="width:120px; height:120px; border-radius:50%; background:#e3f2fd;
+                            display:flex; align-items:center; justify-content:center;
+                            font-size:48px; font-weight:bold; color:#1a237e; border:4px solid #1a237e;">
+                    {{ student.name|first|upper }}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- DETAILS -->
+        <div style="flex:1;">
+            <h2 style="margin-bottom:4px;">{{ student.name }}</h2>
+            <p style="color:#666; margin-bottom:12px;">{{ student.email }}</p>
+
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+                <div>
+                    <small style="color:#999;">Standard</small>
+                    <p style="font-weight:bold;">Std {{ student.standard }}-{{ student.section }}</p>
+                </div>
+                <div>
+                    <small style="color:#999;">Phone</small>
+                    <p style="font-weight:bold;">{{ student.phone|default:"—" }}</p>
+                </div>
+                <div>
+                    <small style="color:#999;">Date of Birth</small>
+                    <p style="font-weight:bold;">{{ student.dob|default:"—" }}</p>
+                </div>
+                <div>
+                    <small style="color:#999;">Marks</small>
+                    <p style="font-weight:bold;">{{ student.marks }}/100</p>
+                </div>
+                <div>
+                    <small style="color:#999;">Grade</small>
+                    <p style="font-weight:bold; font-size:20px;">{{ student.grade }}</p>
+                </div>
+                <div>
+                    <small style="color:#999;">Result</small>
+                    <p>
+                        {% if student.passed %}
+                            <span class="pass">PASS</span>
+                        {% else %}
+                            <span class="fail">FAIL</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <small style="color:#999;">Admitted On</small>
+                    <p style="font-weight:bold;">{{ student.admitted_on }}</p>
+                </div>
+                <div>
+                    <small style="color:#999;">Status</small>
+                    <p style="font-weight:bold; color:{% if student.is_active %}#2e7d32{% else %}#c62828{% endif %};">
+                        {% if student.is_active %}Active{% else %}Inactive{% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ATTENDANCE SUMMARY -->
+{% if total_days > 0 %}
+<div class="card">
+    <h2>Attendance Summary (Last 30 days)</h2>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px;">
+        <div class="stat-card">
+            <div class="number">{{ total_days }}</div>
+            <div class="label">Total Days</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" style="color:#2e7d32;">{{ present_days }}</div>
+            <div class="label">Present</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" style="color:#c62828;">{{ absent_days }}</div>
+            <div class="label">Absent</div>
+        </div>
+        <div class="stat-card">
+            <div class="number" style="color:#e65100;">{{ attendance_pct }}%</div>
+            <div class="label">Attendance %</div>
+        </div>
+    </div>
+
+    <!-- Recent attendance records -->
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Status</th>
+        </tr>
+        {% for record in attendance %}
+        <tr>
+            <td>{{ record.date }}</td>
+            <td>
+                {% if record.status == 'P' %}
+                    <span class="pass">Present</span>
+                {% elif record.status == 'A' %}
+                    <span class="fail">Absent</span>
+                {% else %}
+                    <span style="background:#fff8e1; color:#e65100; padding:3px 10px; border-radius:12px; font-size:13px;">Late</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<!-- RESULTS TABLE -->
+{% if results %}
+<div class="card">
+    <h2>Subject-wise Results</h2>
+    <table>
+        <tr>
+            <th>Subject</th>
+            <th>Marks Obtained</th>
+            <th>Max Marks</th>
+            <th>Percentage</th>
+            <th>Exam Date</th>
+        </tr>
+        {% for result in results %}
+        <tr>
+            <td>{{ result.subject.name }}</td>
+            <td>{{ result.marks_obtained }}</td>
+            <td>{{ result.max_marks }}</td>
+            <td>{{ result.percentage }}%</td>
+            <td>{{ result.exam_date }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+{% endblock content %}

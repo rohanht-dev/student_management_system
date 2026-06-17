@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}All Results{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h1>All Results</h1>
+    {% if search or standard %}
+        <span style="color:#666;">
+            Found <strong>{{ total_results }}</strong> result(s)
+            {% if search %}for "<strong>{{ search }}</strong>"{% endif %}
+            {% if standard %}in Standard <strong>{{ standard }}</strong>{% endif %}
+        </span>
+    {% endif %}
+</div>
+
+<!-- SEARCH + FILTER -->
+<div class="card">
+    <form method="GET">
+        <div class="search-bar">
+            <input type="text" name="search" value="{{ search }}"
+                   placeholder="Search by student or subject name..."
+                   style="flex:1;">
+            <select name="standard">
+                <option value="">All Standards</option>
+                {% for std in standards %}
+                    <option value="{{ std }}" {% if std == standard %}selected{% endif %}>
+                        Standard {{ std }}
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a href="{% url 'results_list' %}" class="btn btn-warning">Clear</a>
+        </div>
+    </form>
+</div>
+
+<!-- RESULTS TABLE -->
+<div class="card">
+    <table>
+        <tr>
+            <th>Student</th>
+            <th>Standard</th>
+            <th>Subject</th>
+            <th>Marks</th>
+            <th>Max</th>
+            <th>Percentage</th>
+            <th>Exam Date</th>
+            <th>Action</th>
+        </tr>
+
+        {% for result in results %}
+        <tr>
+            <td>
+                <a href="{% url 'student_detail' result.student.pk %}"
+                   style="color:#1a237e; text-decoration:none; font-weight:bold;">
+                    {{ result.student.name }}
+                </a>
+            </td>
+            <td>Std {{ result.student.standard }}-{{ result.student.section }}</td>
+            <td>{{ result.subject.name }}</td>
+            <td><strong>{{ result.marks_obtained }}</strong></td>
+            <td>{{ result.max_marks }}</td>
+            <td>
+                {% with pct=result.percentage %}
+                    <span style="font-weight:bold;
+                        color:{% if pct >= 75 %}#2e7d32
+                              {% elif pct >= 50 %}#e65100
+                              {% else %}#c62828{% endif %};">
+                        {{ pct }}%
+                    </span>
+                {% endwith %}
+            </td>
+            <td>{{ result.exam_date }}</td>
+            <td>
+                <!-- Delete is a GET link — simple for results -->
+                <a href="{% url 'delete_result' result.pk %}"
+                   class="btn btn-danger"
+                   style="font-size:12px; padding:4px 10px;"
+                   onclick="return confirm('Delete this result?')">
+                    Delete
+                </a>
+            </td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="8" style="text-align:center; padding:30px; color:#666;">
+                No results found.
+            </td>
+        </tr>
+        {% endfor %}
+
+    </table>
+</div>
+
+<!-- PAGINATION -->
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="card" style="text-align:center; padding:16px;">
+    <p style="color:#666; margin-bottom:12px;">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    </p>
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&search={{ search }}&standard={{ standard }}"
+           class="btn btn-warning">‹ Prev</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&search={{ search }}&standard={{ standard }}"
+           class="btn btn-warning">Next ›</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock content %}

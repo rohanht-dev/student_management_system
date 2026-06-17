@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block content %}
+
+<div style="max-width:400px; margin:60px auto;">
+<div class="card">
+    <h2 style="text-align:center; margin-bottom:24px;">Teacher Login</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username"
+                   class="form-control" placeholder="Enter username"
+                   autofocus required>
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password"
+                   class="form-control" placeholder="Enter password"
+                   required>
+        </div>
+
+        {% if form.errors %}
+        <p style="color:#c62828; font-size:13px;">
+            Wrong username or password. Try again.
+        </p>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">
+            Login
+        </button>
+    </form>
+</div>
+</div>
+
+{% endblock %}

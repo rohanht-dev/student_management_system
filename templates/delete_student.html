@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Delete — {{ student.name }}{% endblock %}
+
+{% block content %}
+
+<div style="max-width:500px; margin:60px auto;">
+<div class="card" style="border-top:4px solid #c62828;">
+
+    <h2 style="color:#c62828; margin-bottom:16px;">⚠ Confirm Delete</h2>
+
+    <p style="font-size:16px; margin-bottom:8px;">
+        You are about to delete:
+    </p>
+    <p style="font-size:20px; font-weight:bold; color:#1a237e; margin-bottom:8px;">
+        {{ student.name }}
+    </p>
+    <p style="color:#666; margin-bottom:24px;">
+        Standard {{ student.standard }}-{{ student.section }} |
+        Email: {{ student.email }}
+    </p>
+
+    <p style="color:#c62828; font-weight:bold; margin-bottom:24px;">
+        This action cannot be undone. All attendance and result
+        records for this student will also be deleted.
+    </p>
+
+    <!-- Two buttons: Confirm (POST) and Cancel (GET link) -->
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger" style="width:100%; padding:12px; font-size:16px;">
+            Yes, Delete Permanently
+        </button>
+    </form>
+
+    <a href="{% url 'student_list' %}"
+       class="btn btn-warning"
+       style="display:block; text-align:center; margin-top:12px; padding:12px;">
+        No, Go Back
+    </a>
+
+</div>
+</div>
+
+{% endblock content %}

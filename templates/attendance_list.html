@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Records{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h1>Attendance Records</h1>
+    <a href="{% url 'mark_attendance' %}" class="btn btn-primary">
+        + Mark Today's Attendance
+    </a>
+</div>
+
+<!-- SEARCH + FILTER -->
+<div class="card">
+    <form method="GET">
+        <div class="search-bar">
+            <input type="text" name="search" value="{{ search }}"
+                   placeholder="Search by student name..."
+                   style="flex:1;">
+            <input type="date" name="date" value="{{ att_date }}"
+                   style="padding:8px 12px; border:1px solid #ddd; border-radius:5px;">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{% url 'attendance_list' %}" class="btn btn-warning">Clear</a>
+        </div>
+    </form>
+</div>
+
+<!-- SUMMARY (only shows when filtering by date) -->
+{% if summary and att_date %}
+<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px;">
+    <div class="stat-card">
+        <div class="number">{{ summary.total }}</div>
+        <div class="label">Total</div>
+    </div>
+    <div class="stat-card">
+        <div class="number" style="color:#2e7d32;">{{ summary.present }}</div>
+        <div class="label">Present</div>
+    </div>
+    <div class="stat-card">
+        <div class="number" style="color:#c62828;">{{ summary.absent }}</div>
+        <div class="label">Absent</div>
+    </div>
+    <div class="stat-card">
+        <div class="number" style="color:#e65100;">{{ summary.late }}</div>
+        <div class="label">Late</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ATTENDANCE TABLE -->
+<div class="card">
+    <table>
+        <tr>
+            <th>Student</th>
+            <th>Standard</th>
+            <th>Date</th>
+            <th>Status</th>
+        </tr>
+
+        {% for record in attendance %}
+        <tr>
+            <td>
+                <a href="{% url 'student_detail' record.student.pk %}"
+                   style="color:#1a237e; font-weight:bold; text-decoration:none;">
+                    {{ record.student.name }}
+                </a>
+            </td>
+            <td>Std {{ record.student.standard }}-{{ record.student.section }}</td>
+            <td>{{ record.date }}</td>
+            <td>
+                {% if record.status == 'P' %}
+                    <span class="pass">Present</span>
+                {% elif record.status == 'A' %}
+                    <span class="fail">Absent</span>
+                {% else %}
+                    <span style="background:#fff8e1; color:#e65100;
+                                 padding:3px 10px; border-radius:12px; font-size:13px;">
+                        Late
+                    </span>
+                {% endif %}
+            </td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="4" style="text-align:center; padding:30px; color:#666;">
+                {% if att_date or search %}
+                    No records found for selected filter.
+                    <a href="{% url 'attendance_list' %}">Clear filters</a>
+                {% else %}
+                    No attendance records yet.
+                    <a href="{% url 'mark_attendance' %}">Mark today's attendance</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<!-- PAGINATION -->
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="card" style="text-align:center; padding:16px;">
+    <p style="color:#666; margin-bottom:12px;">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        ({{ page_obj.paginator.count }} records)
+    </p>
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&date={{ att_date }}&search={{ search }}"
+           class="btn btn-warning">‹ Prev</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&date={{ att_date }}&search={{ search }}"
+           class="btn btn-warning">Next ›</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock content %}

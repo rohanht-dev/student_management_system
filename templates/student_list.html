@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}All Students{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h1>All Students</h1>
+    <a href="{% url 'add_student' %}" class="btn btn-primary">+ Add Student</a>
+</div>
+
+<!-- STATS ROW -->
+<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px;">
+    <div class="stat-card">
+        <div class="number">{{ stats.total }}</div>
+        <div class="label">Found</div>
+    </div>
+    <div class="stat-card">
+        <div class="number" style="color:#2e7d32;">{{ stats.passed }}</div>
+        <div class="label">Passed</div>
+    </div>
+    <div class="stat-card">
+        <div class="number" style="color:#c62828;">{{ stats.failed }}</div>
+        <div class="label">Failed</div>
+    </div>
+    <div class="stat-card">
+        <div class="number" style="color:#1565c0;">
+            {{ stats.avg|floatformat:1 }}
+        </div>
+        <div class="label">Avg Marks</div>
+    </div>
+</div>
+
+<!-- SEARCH AND FILTER FORM -->
+<div class="card">
+    <form method="GET" action="">
+    <!-- method="GET" → filters appear in URL → shareable, bookmarkable -->
+    <!-- action="" → submit to same URL -->
+
+        <div class="search-bar">
+
+            <!-- SEARCH BOX -->
+            <input type="text"
+                   name="search"
+                   value="{{ search }}"
+                   placeholder="Search by name, email, phone..."
+                   style="flex:1; min-width:200px;">
+            <!-- value="{{ search }}" → keeps typed text after submit -->
+
+            <!-- STANDARD FILTER -->
+            <select name="standard">
+                <option value="">All Standards</option>
+                {% for std in standards %}
+                    <option value="{{ std }}"
+                        {% if std == standard %}selected{% endif %}>
+                        Standard {{ std }}
+                    </option>
+                {% endfor %}
+                <!-- selected → keeps chosen standard after submit -->
+            </select>
+
+            <!-- SECTION FILTER -->
+            <input type="text"
+                   name="section"
+                   value="{{ section }}"
+                   placeholder="Section (A/B)"
+                   style="width:120px;">
+
+            <!-- STATUS FILTER -->
+            <select name="status">
+                <option value="">All Status</option>
+                <option value="passed" {% if status == 'passed' %}selected{% endif %}>
+                    Passed
+                </option>
+                <option value="failed" {% if status == 'failed' %}selected{% endif %}>
+                    Failed
+                </option>
+            </select>
+
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a href="{% url 'student_list' %}" class="btn btn-warning">Clear</a>
+            <!-- Clear = go to /students/ with no filters -->
+
+        </div>
+    </form>
+</div>
+
+<!-- STUDENT TABLE -->
+<div class="card">
+
+    <!-- Show what is being searched -->
+    {% if search or standard or section or status %}
+        <p style="color:#666; margin-bottom:12px;">
+            Showing results for:
+            {% if search %} name/email/phone contains "<strong>{{ search }}</strong>"{% endif %}
+            {% if standard %} | Standard <strong>{{ standard }}</strong>{% endif %}
+            {% if section %} | Section <strong>{{ section }}</strong>{% endif %}
+            {% if status %} | Status <strong>{{ status|title }}</strong>{% endif %}
+        </p>
+    {% endif %}
+
+    <table>
+        <tr>
+            <th>Photo</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Standard</th>
+            <th>Marks</th>
+            <th>Grade</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for student in students %}
+        <tr>
+            <!-- PHOTO or INITIALS -->
+            <td>
+                {% if student.photo %}
+                    <img src="{{ student.photo.url }}"
+                         class="photo-thumb"
+                         alt="{{ student.name }}">
+                {% else %}
+                    <span class="no-photo">
+                        {{ student.name|first|upper }}
+                    </span>
+                    <!-- Shows first letter of name if no photo -->
+                {% endif %}
+            </td>
+
+            <td><strong>{{ student.name }}</strong></td>
+            <td>{{ student.email }}</td>
+            <td>Std {{ student.standard }}-{{ student.section }}</td>
+            <td>{{ student.marks }}/100</td>
+
+            <!-- Grade from model method -->
+            <td>{{ student.grade }}</td>
+
+            <td>
+                {% if student.passed %}
+                    <span class="pass">PASS</span>
+                {% else %}
+                    <span class="fail">FAIL</span>
+                {% endif %}
+            </td>
+
+            <td>
+                <a href="{% url 'student_detail' student.pk %}"
+                   class="btn btn-primary"
+                   style="font-size:12px; padding:5px 10px;">
+                    View
+                </a>
+                <a href="{% url 'edit_student' student.pk %}"
+                   class="btn btn-warning"
+                   style="font-size:12px; padding:5px 10px;">
+                    Edit
+                </a>
+                <a href="{% url 'delete_student' student.pk %}"
+                   class="btn btn-danger"
+                   style="font-size:12px; padding:5px 10px;">
+                    Delete
+                </a>
+            </td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="8" style="text-align:center; padding:30px; color:#666;">
+                {% if search or standard or section or status %}
+                    No students found for your search.
+                    <a href="{% url 'student_list' %}">Clear filters</a>
+                {% else %}
+                    No students yet.
+                    <a href="{% url 'add_student' %}">Add the first student</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<!-- PAGINATION -->
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="card" style="text-align:center; padding:16px;">
+
+    <p style="color:#666; margin-bottom:12px;">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        ({{ page_obj.paginator.count }} total students)
+    </p>
+
+    {% if page_obj.has_previous %}
+        <a href="?page=1&search={{ search }}&standard={{ standard }}&section={{ section }}&status={{ status }}"
+           class="btn btn-warning">
+            « First
+        </a>
+        <a href="?page={{ page_obj.previous_page_number }}&search={{ search }}&standard={{ standard }}&section={{ section }}&status={{ status }}"
+           class="btn btn-warning">
+            ‹ Prev
+        </a>
+    {% endif %}
+
+    <!-- PAGE NUMBER BUTTONS -->
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+            <span class="btn btn-primary">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&search={{ search }}&standard={{ standard }}&section={{ section }}&status={{ status }}"
+               class="btn btn-warning">
+                {{ num }}
+            </a>
+        {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&search={{ search }}&standard={{ standard }}&section={{ section }}&status={{ status }}"
+           class="btn btn-warning">
+            Next ›
+        </a>
+        <a href="?page={{ page_obj.paginator.num_pages }}&search={{ search }}&standard={{ standard }}&section={{ section }}&status={{ status }}"
+           class="btn btn-warning">
+            Last »
+        </a>
+    {% endif %}
+
+</div>
+{% endif %}
+
+{% endblock content %}

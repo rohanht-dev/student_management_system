@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — Student MS{% endblock %}
+
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <h1>Dashboard</h1>
+    <div>
+        <a href="{% url 'add_student' %}" class="btn btn-primary">+ Add Student</a>
+        <a href="{% url 'student_list' %}" class="btn btn-success">View All Students</a>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- ROW 1 — STAT CARDS                         -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="stats-grid" style="grid-template-columns: repeat(5, 1fr);">
+
+    <div class="stat-card">
+        <div class="number">{{ total_students }}</div>
+        <div class="label">Total Students</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="number" style="color:#2e7d32;">{{ passed_students }}</div>
+        <div class="label">Passed</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="number" style="color:#c62828;">{{ failed_students }}</div>
+        <div class="label">Failed</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="number" style="color:#1565c0;">{{ active_students }}</div>
+        <div class="label">Active</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="number" style="color:#6a1b9a;">{{ avg_marks }}</div>
+        <div class="label">Avg Marks</div>
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- ROW 2 — CHARTS                             -->
+<!-- ═══════════════════════════════════════════ -->
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+
+    <!-- CHART 1 — Students per Standard (Bar Chart) -->
+    <div class="card">
+        <h2>Students per Standard</h2>
+        <canvas id="stdChart" height="220"></canvas>
+    </div>
+
+    <!-- CHART 2 — Grade Distribution (Doughnut) -->
+    <div class="card">
+        <h2>Grade Distribution</h2>
+        <canvas id="gradeChart" height="220"></canvas>
+    </div>
+
+</div>
+
+<!-- CHART 3 — Marks Distribution (Full width bar) -->
+<div class="card" style="margin-bottom:20px;">
+    <h2>Marks Distribution</h2>
+    <canvas id="marksChart" height="100"></canvas>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- ROW 3 — TOP STUDENTS + RECENT STUDENTS     -->
+<!-- ═══════════════════════════════════════════ -->
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+
+    <!-- TOP 5 STUDENTS -->
+    <div class="card">
+        <h2>🏆 Top 5 Students</h2>
+        <table>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Standard</th>
+                <th>Marks</th>
+                <th>Grade</th>
+            </tr>
+            {% for s in top_students %}
+            <tr>
+                <td style="font-weight:bold; color:#1a237e;">{{ forloop.counter }}</td>
+                <td>
+                    <a href="{% url 'student_detail' s.pk %}"
+                       style="color:#1a237e; text-decoration:none; font-weight:bold;">
+                        {{ s.name }}
+                    </a>
+                </td>
+                <td>Std {{ s.standard }}-{{ s.section }}</td>
+                <td><strong>{{ s.marks }}</strong>/100</td>
+                <td>
+                    <span style="font-weight:bold; font-size:16px;
+                        color:{% if s.grade == 'A+' %}#2e7d32
+                              {% elif s.grade == 'A' %}#388e3c
+                              {% elif s.grade == 'B' %}#1565c0
+                              {% elif s.grade == 'C' %}#e65100
+                              {% else %}#c62828{% endif %};">
+                        {{ s.grade }}
+                    </span>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align:center; color:#666;">
+                    No students yet
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <!-- RECENTLY ADDED -->
+    <div class="card">
+        <h2>Recently Added</h2>
+        <table>
+            <tr>
+                <th>Photo</th>
+                <th>Name</th>
+                <th>Std</th>
+                <th>Status</th>
+            </tr>
+            {% for s in recent_students %}
+            <tr>
+                <td>
+                    {% if s.photo %}
+                        <img src="{{ s.photo.url }}" class="photo-thumb" alt="{{ s.name }}">
+                    {% else %}
+                        <span class="no-photo">{{ s.name|first|upper }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'student_detail' s.pk %}"
+                       style="color:#1a237e; text-decoration:none; font-weight:bold;">
+                        {{ s.name }}
+                    </a>
+                </td>
+                <td>{{ s.standard }}-{{ s.section }}</td>
+                <td>
+                    {% if s.passed %}
+                        <span class="pass">PASS</span>
+                    {% else %}
+                        <span class="fail">FAIL</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align:center; color:#666;">
+                    No students yet.
+                    <a href="{% url 'add_student' %}">Add one</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- ROW 4 — STANDARD WISE BREAKDOWN TABLE      -->
+<!-- ═══════════════════════════════════════════ -->
+{% if std_wise %}
+<div class="card">
+    <h2>Standard-wise Breakdown</h2>
+    <table>
+        <tr>
+            <th>Standard</th>
+            <th>Total Students</th>
+            <th>Visual</th>
+        </tr>
+        {% for row in std_wise %}
+        <tr>
+            <td><strong>Standard {{ row.standard }}</strong></td>
+            <td>{{ row.total }}</td>
+            <td>
+                <!-- Simple progress bar using inline CSS -->
+                <div style="background:#e3f2fd; border-radius:4px; height:18px; width:100%;">
+                    <div style="
+                        background:#1a237e;
+                        height:18px;
+                        border-radius:4px;
+                        width:{{ row.total }}0%;
+                        max-width:100%;
+                        transition: width 0.3s;">
+                    </div>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CHART.JS — load library + draw charts      -->
+<!-- ═══════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+    // Django passes data to JS using template variables
+    // The |safe filter tells Django "don't escape this — it's already safe JSON"
+    const stdLabels   = {{ std_labels|safe }};
+    const stdValues   = {{ std_values|safe }};
+    const gradeLabels = {{ grade_labels|safe }};
+    const gradeValues = {{ grade_values|safe }};
+    const marksLabels = {{ marks_labels|safe }};
+    const marksValues = {{ marks_values|safe }};
+
+    // ── CHART 1: Students per Standard (Vertical Bar) ──
+    new Chart(document.getElementById('stdChart'), {
+        type: 'bar',
+        data: {
+            labels: stdLabels,
+            datasets: [{
+                label: 'Number of Students',
+                data: stdValues,
+                backgroundColor: [
+                    '#1a237e', '#283593', '#303f9f',
+                    '#3949ab', '#3f51b5'
+                ],
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                }
+            }
+        }
+    });
+
+    // ── CHART 2: Grade Distribution (Doughnut) ──
+    new Chart(document.getElementById('gradeChart'), {
+        type: 'doughnut',
+        data: {
+            labels: gradeLabels,
+            datasets: [{
+                data: gradeValues,
+                backgroundColor: [
+                    '#2e7d32',  // A+ green
+                    '#388e3c',  // A  light green
+                    '#1565c0',  // B  blue
+                    '#e65100',  // C  orange
+                    '#c62828',  // F  red
+                ],
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                }
+            }
+        }
+    });
+
+    // ── CHART 3: Marks Distribution (Horizontal Bar) ──
+    new Chart(document.getElementById('marksChart'), {
+        type: 'bar',
+        data: {
+            labels: marksLabels,
+            datasets: [{
+                label: 'Students',
+                data: marksValues,
+                backgroundColor: [
+                    '#c62828',  // 0-40   fail (red)
+                    '#e53935',  // 40-50  just below pass
+                    '#fb8c00',  // 50-60  just passed (orange)
+                    '#fdd835',  // 60-75  average (yellow)
+                    '#43a047',  // 75-90  good (green)
+                    '#2e7d32',  // 90-100 excellent (dark green)
+                ],
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            indexAxis: 'x',
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                }
+            }
+        }
+    });
+</script>
+
+{% endblock content %}
